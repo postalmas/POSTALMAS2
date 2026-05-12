@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postal+ — Carga de envíos</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--green:#00E5A0;--blue-dark:#0a1f3d;--white:#fff;--gray:rgba(255,255,255,0.55);--card-bg:rgba(255,255,255,0.05);--card-border:rgba(255,255,255,0.1);--orange:#ffb400;--red:#ff6060;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Barlow',sans-serif;background:linear-gradient(145deg,#0a2540 0%,#0d3d5a 40%,#0a4a4a 100%);min-height:100vh;color:var(--white);overflow-x:hidden;}
+  body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background-image:radial-gradient(circle,rgba(255,255,255,0.05) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0;}
+  .app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+
+  /* HEADER */
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.08);}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:44px;height:44px;background:var(--green);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .logo-text{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;letter-spacing:1px;}
+  .logo-text span{color:var(--green);}
+  .logo-tagline{font-size:10px;color:var(--gray);letter-spacing:2px;text-transform:uppercase;margin-top:1px;}
+  .header-right{display:flex;align-items:center;gap:8px;}
+  .counter-pill{background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.25);border-radius:999px;padding:6px 16px;text-align:center;}
+  .counter-num{font-size:22px;font-weight:800;color:var(--green);line-height:1;}
+  .counter-label{font-size:9px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;}
+
+  /* NAV TABS */
+  .nav-tabs{display:flex;gap:6px;margin-bottom:1.2rem;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:5px;}
+  .nav-tab{flex:1;padding:8px 4px;text-align:center;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-radius:10px;cursor:pointer;transition:all 0.2s;color:var(--gray);border:none;background:transparent;font-family:'Barlow',sans-serif;}
+  .nav-tab.active{background:rgba(0,229,160,0.15);color:var(--green);border:1px solid rgba(0,229,160,0.3);}
+  .nav-tab:hover:not(.active){color:var(--white);}
+
+  /* CARDS */
+  .card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:1.5rem;margin-bottom:1rem;}
+  .card-header{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:1.2rem;display:flex;align-items:center;gap:8px;}
+  .card-header::before{content:'';width:3px;height:14px;background:var(--green);border-radius:2px;}
+
+  /* UPLOAD */
+  .upload-zone{border:2px dashed rgba(0,229,160,0.3);border-radius:16px;padding:2.5rem 1rem;text-align:center;cursor:pointer;transition:all 0.2s;background:rgba(0,229,160,0.03);}
+  .upload-zone:hover{border-color:var(--green);background:rgba(0,229,160,0.07);}
+  .upload-zone input{display:none;}
+  .upload-icon-wrap{width:64px;height:64px;background:rgba(0,229,160,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:28px;}
+  .upload-title{font-size:16px;font-weight:700;margin-bottom:4px;}
+  .upload-sub{font-size:12px;color:var(--gray);}
+  .upload-badge{display:inline-block;background:rgba(0,229,160,0.15);color:var(--green);font-size:11px;font-weight:600;padding:4px 12px;border-radius:999px;margin-top:10px;}
+  #preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:1rem;}
+  .preview-thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,0.1);position:relative;}
+  .preview-thumb.duplicate{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,96,96,0.3);}
+
+  /* DUPLICATES ALERT */
+  .dup-alert{background:rgba(255,96,96,0.1);border:1px solid rgba(255,96,96,0.35);border-radius:14px;padding:12px 16px;margin-top:10px;display:flex;gap:10px;align-items:flex-start;}
+  .dup-alert-icon{font-size:20px;flex-shrink:0;}
+  .dup-alert-title{font-size:13px;font-weight:700;color:var(--red);}
+  .dup-alert-sub{font-size:12px;color:rgba(255,96,96,0.8);margin-top:2px;}
+
+  /* BUTTONS */
+  .btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;font-family:'Barlow',sans-serif;letter-spacing:0.5px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;}
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--green);color:var(--blue-dark);}
+  .btn-primary:hover{background:#00ffb3;}
+  .btn-primary:disabled{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.3);cursor:not-allowed;transform:none;}
+  .btn-secondary{background:rgba(255,255,255,0.08);color:var(--white);border:1px solid rgba(255,255,255,0.15);}
+  .btn-danger{background:rgba(255,96,96,0.15);color:var(--red);border:1px solid rgba(255,96,96,0.3);}
+  .btn-sm{width:auto;padding:7px 14px;font-size:12px;margin-top:0;}
+
+  /* PROGRESS */
+  .progress-wrap{margin-top:4px;}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--gray);margin-bottom:6px;}
+  .progress-bar{height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--green);border-radius:999px;transition:width 0.3s;}
+
+  /* STATS */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem;}
+  .stat-box{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px;text-align:center;}
+  .stat-num{font-size:24px;font-weight:800;}
+  .stat-num.green{color:var(--green);}
+  .stat-num.red{color:var(--red);}
+  .stat-lbl{font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+  /* PACKAGE ITEMS */
+  .pkg-list{display:flex;flex-direction:column;gap:10px;}
+  .pkg-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;transition:border-color 0.2s;}
+  .pkg-item.ok{border-color:rgba(0,229,160,0.35);}
+  .pkg-item.error{border-color:rgba(255,80,80,0.45);}
+  .pkg-item.processing{border-color:rgba(255,180,0,0.25);}
+  .pkg-header{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;}
+  .pkg-thumb{width:46px;height:46px;object-fit:cover;border-radius:8px;flex-shrink:0;}
+  .pkg-info{flex:1;min-width:0;}
+  .pkg-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pkg-summary{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+  .pkg-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;flex-shrink:0;}
+  .pkg-badge.ok{background:rgba(0,229,160,0.15);color:var(--green);}
+  .pkg-badge.error{background:rgba(255,80,80,0.15);color:var(--red);}
+  .pkg-badge.processing{background:rgba(255,180,0,0.15);color:var(--orange);}
+  .pkg-form{border-top:1px solid rgba(255,255,255,0.06);padding:12px 14px;display:none;}
+  .pkg-form.open{display:block;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .form-field.full{grid-column:1/-1;}
+  .form-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray);display:block;margin-bottom:4px;}
+  .form-input{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px;font-size:13px;font-family:'Barlow',sans-serif;color:var(--white);transition:border-color 0.15s;}
+  .form-input:focus{outline:none;border-color:var(--green);}
+  .form-input.has-error{border-color:rgba(255,80,80,0.6);}
+  .form-select{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px;font-size:13px;font-family:'Barlow',sans-serif;color:var(--white);}
+  .form-select option{background:#0a2540;color:var(--white);}
+  .radio-row{display:flex;gap:12px;margin-top:4px;}
+  .radio-opt{display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;}
+  .radio-opt input{accent-color:var(--green);}
+
+  /* SPINNER */
+  .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.15);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* STATUS BAR */
+  .status-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;margin-top:12px;}
+  .s-loading{background:rgba(255,180,0,0.1);border:1px solid rgba(255,180,0,0.2);color:var(--orange);}
+  .s-success{background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.25);color:var(--green);}
+  .s-error{background:rgba(255,80,80,0.1);border:1px solid rgba(255,80,80,0.25);color:var(--red);}
+
+  /* ── PANEL: GESTIÓN DE CLIENTES ── */
+  .cliente-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px 14px;margin-bottom:8px;}
+  .cliente-card-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+  .cliente-card-nombre{font-size:14px;font-weight:700;}
+  .cliente-card-sub{font-size:11px;color:var(--gray);margin-top:2px;}
+  .cliente-card-body{display:none;margin-top:12px;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;}
+  .cliente-card-body.open{display:block;}
+  .alias-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .alias-chip{background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.2);color:var(--green);font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;}
+  .alias-chip button{background:none;border:none;color:var(--green);cursor:pointer;font-size:13px;line-height:1;padding:0;}
+  .dir-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .dir-chip{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--gray);font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;}
+  .dir-chip button{background:none;border:none;color:var(--gray);cursor:pointer;font-size:13px;line-height:1;padding:0;}
+  .nv-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .nv-chip{background:rgba(255,180,0,0.1);border:1px solid rgba(255,180,0,0.25);color:var(--orange);font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;}
+  .nv-chip button{background:none;border:none;color:var(--orange);cursor:pointer;font-size:13px;line-height:1;padding:0;}
+  .add-row{display:flex;gap:6px;margin-top:6px;}
+  .add-row .form-input{margin:0;}
+
+  /* ── PANEL: HISTORIAL ── */
+  .hist-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 14px;margin-bottom:8px;}
+  .hist-meta{font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+  .hist-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .hist-table th{color:var(--green);font-size:10px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);}
+  .hist-table td{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,0.04);color:rgba(255,255,255,0.85);}
+  .hist-table tr:last-child td{border-bottom:none;}
+  .hist-empty{text-align:center;padding:2rem;color:var(--gray);font-size:14px;}
+
+  /* ── PANEL: REPORTE DIARIO ── */
+  .reporte-resumen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;}
+  .rep-box{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;text-align:center;}
+  .rep-num{font-size:28px;font-weight:800;color:var(--green);}
+  .rep-lbl{font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+  .rep-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .rep-table th{color:var(--green);font-size:10px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.1);}
+  .rep-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.05);}
+  .rep-table tr:last-child td{border-bottom:none;}
+  .rep-table .rep-total{font-weight:800;color:var(--white);}
+  .rep-date-row{display:flex;gap:8px;align-items:center;margin-bottom:1rem;}
+  .rep-date-row .form-input{flex:1;margin:0;}
+
+  /* MODAL */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;}
+  .modal-bg.hidden{display:none!important;}
+  .modal{background:#0d2d4a;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:1.5rem;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;}
+  .modal-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;margin-bottom:1.2rem;color:var(--green);}
+  .modal-actions{display:flex;gap:8px;margin-top:1rem;}
+  .modal-actions .btn{flex:1;margin:0;}
+
+  .hidden{display:none!important;}
+  .mt8{margin-top:8px;}
+  .mt12{margin-top:12px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-area">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">POSTAL<span>+</span></div>
+        <div class="logo-tagline">#SomosLaÚltimaMilla</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="counter-pill">
+        <div class="counter-num" id="counter">0</div>
+        <div class="counter-label">hoy</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV TABS -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('carga')">📦 Carga</button>
+    <button class="nav-tab" onclick="showTab('clientes')">👥 Clientes</button>
+    <button class="nav-tab" onclick="showTab('historial')">📋 Historial</button>
+    <button class="nav-tab" onclick="showTab('reporte')">📊 Reporte</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- TAB: CARGA -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="tab-carga">
+
+    <div id="step-upload">
+      <div class="card">
+        <div class="card-header">Carga de paquetes</div>
+        <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="image/*" multiple>
+          <div class="upload-icon-wrap">📦</div>
+          <div class="upload-title">Seleccionar fotos de etiquetas</div>
+          <div class="upload-sub">Podés elegir varias a la vez</div>
+          <div class="upload-badge">📷 Carga múltiple</div>
+        </div>
+        <div id="preview-grid"></div>
+        <div id="dup-alert-box" class="hidden"></div>
+        <button class="btn btn-primary" id="btnProcesar" disabled onclick="procesarTodas()">✨ Procesar etiquetas</button>
+      </div>
+    </div>
+
+    <div id="step-processing" class="hidden">
+      <div class="card">
+        <div class="card-header">Procesando etiquetas</div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span id="prog-text">Iniciando...</span><span id="prog-pct">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="pkg-list" id="pkg-list-processing"></div>
+    </div>
+
+    <div id="step-review" class="hidden">
+      <div class="card">
+        <div class="card-header">Revisión</div>
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">Total</div></div>
+          <div class="stat-box"><div class="stat-num green" id="stat-ok">0</div><div class="stat-lbl">Listos</div></div>
+          <div class="stat-box"><div class="stat-num red" id="stat-err">0</div><div class="stat-lbl">Alertas</div></div>
+        </div>
+        <p style="font-size:13px;color:var(--gray)">Los que tienen alerta se abren solos. Corregí antes de cargar.</p>
+      </div>
+      <div class="pkg-list" id="pkg-list-review"></div>
+      <div style="margin-top:1rem">
+        <button class="btn btn-primary" id="btnCargarTodo" onclick="cargarTodo()">📋 Cargar todo al Sheet</button>
+        <button class="btn btn-secondary mt8" onclick="resetear()">← Nueva tanda</button>
+      </div>
+      <div id="status-final" class="hidden"></div>
+    </div>
+
+  </div><!-- /tab-carga -->
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- TAB: CLIENTES -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="tab-clientes" class="hidden">
+    <div class="card">
+      <div class="card-header">Gestión de clientes</div>
+      <p style="font-size:12px;color:var(--gray);margin-bottom:1rem;">Agregá clientes, aliases y direcciones de remitente. Los cambios se guardan automáticamente.</p>
+      <button class="btn btn-primary btn-sm" onclick="abrirModalNuevoCliente()" style="width:auto;padding:10px 20px;margin:0 0 1rem;">+ Nuevo cliente</button>
+    </div>
+    <div id="clientes-lista"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- TAB: HISTORIAL -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="tab-historial" class="hidden">
+    <div class="card">
+      <div class="card-header">Historial de sesión</div>
+      <p style="font-size:12px;color:var(--gray);margin-bottom:1rem;">Registro de todas las tandas cargadas en este dispositivo.</p>
+      <button class="btn btn-danger btn-sm" onclick="borrarHistorial()" style="width:auto;padding:8px 16px;margin:0;">🗑 Borrar historial</button>
+    </div>
+    <div id="historial-lista"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- TAB: REPORTE -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="tab-reporte" class="hidden">
+    <div class="card">
+      <div class="card-header">Reporte diario</div>
+      <div class="rep-date-row">
+        <input type="date" class="form-input" id="rep-fecha" style="flex:1;margin:0;">
+        <button class="btn btn-primary btn-sm" onclick="generarReporte()">Ver reporte</button>
+      </div>
+      <div id="reporte-contenido"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ══════════════════════════════════════════ -->
+<!-- MODAL: NUEVO CLIENTE -->
+<!-- ══════════════════════════════════════════ -->
+<div class="modal-bg hidden" id="modal-nuevo-cliente">
+  <div class="modal">
+    <div class="modal-title">➕ Nuevo cliente</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <label class="form-label">Nombre del cliente</label>
+        <input class="form-input" id="nc-nombre" placeholder="Ej: SPORT MOTORS 2">
+      </div>
+      <div>
+        <label class="form-label">Aliases (uno por línea)</label>
+        <textarea class="form-input" id="nc-aliases" rows="3" placeholder="Z3 AUTOMOTORES&#10;Z3 S.R.L." style="resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label class="form-label">Direcciones de remitente (una por línea)</label>
+        <textarea class="form-input" id="nc-dirs" rows="2" placeholder="Entre Rios 3075&#10;Entre Ríos 3075" style="resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label class="form-label"># Números de vendedor MercadoLibre (uno por línea)</label>
+        <textarea class="form-input" id="nc-nvs" rows="2" placeholder="92653704&#10;1119226310" style="resize:vertical;"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="cerrarModalNuevoCliente()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevoCliente()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIGURACIÓN
+// ════════════════════════════════════════════════════════════
+const ANTHROPIC_KEY = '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';
+const SHEET_ID = '14sk5yJmBfrT5zT2AN5zfGrR-UEtA40DoM7bZ-EAU1w4';
+const SHEET_NAME = 'Respuestas de formulario 1';
+const SA = {"type":"service_account","project_id":"postal-mas","private_key_id":"bb912dd1f36f5310220ff1a5cb2cded290241753","private_key":"-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC9UTEfE++rENEX\nFFqjcl0euT1myiuoMtFMZcy6CjyCkiL4YAZw29lSAfVS56rAi8rKljJwSry7S91d\ncsJejTojz55Pd53R8bETHHRFMa64E3da1LsQTSGa46KsqPbyKyKljjNjr6hJEfPL\nXDmHptCRRxfxw+aqAMawYgsJwHz5MmZM7ZfAXsFUZ9pLzsFfahZmUeNNbkDZRjGC\nz/i0h1faMp5dq2jXkU9JB9dub5hpyceLe/FRswGMmn9gmXdaSuLToIN/JHZXnE5a\nK37sx1b+86W53LJVEV325lchOeeF6cewpaDOjDMvXiDhBfNj6WPHcIcWrOBAiUDn\nMCbbDo5RAgMBAAECggEAQJlETCj21mXaGuh4lx4OdU3bDEh/Bhk0/r8b0P1uMVWh\nNiQ5/meeK5P8fGoNgz8QFvmSQ2vVI4nbAqiGd1H0XUTabZ5QzVMNy4ohiHzP9AK8\nbtN48zKGfX4gQ48yGGcsntY7ZdAJ+cj06dbR0J5Uu8XI/1eLzUWPhp8lyhGS80qu\n/1iwJpbHWHRnjwzz15OIQJ15pcKx0PkwB36s7OEeKi2Fg9RJd2C8nAzXivql7psP\nMeqgwQQTs/PsDwZwcwlFgTa8wiPnP1RtWvYD8pu3p8RRvAj9R0mPfkWtaruLzUHQ\nNWtp5epZgaQoxPzbj/M3k7Jr10bFD9rNHo6wPWkz4wKBgQDv4p7ygBaaZmQy8uyj\nxtT1auRo80pDsFP2o9BJG6IknSBnC5dhxWKmLu2dElr/XyJn00VmShIYnNYPsyst\nQ67KYfcYv+wZY1CFxm3fDUydAPwvpx4az+Q+eI5FjQ9RxJE9dM3cWlvvoYEBfben\ncJqI/TchqUdkOvaJzuz4E0zAOwKBgQDKCO+1n7jxD0uzKuFiWc35euPN8Ncjrf3j\ns0EvYFHyic2eelYiibkRzi5+wCGpI9PVXkUtVBQWu6CPFEb9V81U7Cw1Ks9TYCYc\n0/g/2RKPgQPQNWlR3++Ny1zIcLIqdTeTnM3DoDgrYGuKCIkI0T9woV4EXwRM/jgx\nSh6ZHIiu4wKBgQDpqahD9GqP+R6u1huVKE81wuo8JId5SZ9vxn9TRxx4Z6kxVoQd\nk2QVFe8UKdYDnEpqMcwO6CWaXeLRJifvjlcLAcPsEr5KuIet1uwc8dpnsJb1X+ae\nHVRpWYrTyqRadIs4/rarZkTZNUrxBeFHsxKET4pNOpO02Q5ei/Ydasc/EwKBgHtX\nXVCahEPWvLZTNWnfvZnTZoPxxsYnkNqUMvWDbkQN0RQxR6iqP+wY3dXP4jzqfIbE\nmKMFs4X1Yh43mOdN1TNFQ+/phM0348yxs9r24RfvAa75DKVJe2wrfSd5davqB9X8\nYrpNdD03DjAk6dQSOxK90TIF+BAxG4kr4OZEv0VVAoGABMncibkwAZftXzEzFz6r\nPN24S0ZeqctEJhO9M1LGqNelzjye/ZBb70zoIzB5QQrzuahRlqzrF3Px4RjLWvZD\nLjKzb8uCFRbc9or7r/RaCtmOeeBE7VLO1dsRY0OQH0Isqr2URUD0U+eriWfUnEGj\nHvteQeXpeasDKo70wRfyTRA=\n-----END PRIVATE KEY-----\n","client_email":"postalmas-sheets@postal-mas.iam.gserviceaccount.com","client_id":"100447019697762607822","auth_uri":"https://accounts.google.com/o/oauth2/auth","token_uri":"https://oauth2.googleapis.com/token","auth_provider_x509_cert_url":"https://www.googleapis.com/oauth2/v1/certs","client_x509_cert_url":"https://www.googleapis.com/robot/v1/metadata/x509/postalmas-sheets%40postal-mas.iam.gserviceaccount.com","universe_domain":"googleapis.com"};
+
+// ════════════════════════════════════════════════════════════
+// CLIENTES — base default + localStorage override
+// ════════════════════════════════════════════════════════════
+const CLIENTES_DEFAULT = [
+  { nombre: 'SPORT MOTORS', aliases: ['Z3 AUTOMOTORES','Z3 AUTOMOTORES S.R.L.','Z3 S.R.L.'], direcciones: ['Entre Rios 3075','Entre Ríos 3075'], nros_vendedor: ['92653704','1119226310'] },
+  { nombre: 'AUTOPARTES LEIVA', aliases: ['DIAMELA VANESA MENCIA GALIANO','DANIELA VANESA MENCIA','DIAMELA MENCIA','DANIELA MENCIA','MDE ENCENDIDO','MDE ENCENDIDO S.R.L.','MDE ENCENDIDO S R L','ENCENDIDO','MDE ENGENDIDO','MDE ENGENDIDO S R L','ENGENDIDO','MENCIA GALIANO','EDUARDO FEDERICO MELIDA','EDUARDO MELIDA'], direcciones: ['Calle 53 1736','Calle 53, 1736','Calle 53','53 1736'], nros_vendedor: ['820495338'] },
+  { nombre: 'CITY KIDS', aliases: ['ISAKITO','ISAKITO S.A.','ISAKITO S A'], direcciones: ['Peatonal Rivadavia 123','Rivadavia 123'], nros_vendedor: ['80900941'] },
+  { nombre: 'IMPACTO 3D', aliases: ['JAVIER ROMERO'], direcciones: ['Entre Rios 2036','Entre Ríos 2036','Calle Entre Rios 2036'], nros_vendedor: ['105497535'] },
+  { nombre: 'REFRIGERACION QUILMES', aliases: ['MAXIMILIANO JOSE HERRERO','MAXIMILIANO HERRERO'], direcciones: ['Velez Sarsfield 2784','Vélez Sarsfield 2784'], nros_vendedor: [] },
+  { nombre: 'FEDAN', aliases: ['FEDAN SOCIEDAD ANONIMA','FEDAN S.A.','FEDAN CO'], direcciones: ['Avenida Mitre 962','Av. Mitre 962','Mitre 962'], nros_vendedor: [] },
+  { nombre: 'EXPO ALMOHADONES', aliases: ['EXPOALMOHADONES','EXPOALMOH'], direcciones: ['Velez Sarsfield 260','Vélez Sarsfield 260','Calle Velez Sarsfield 260'], nros_vendedor: [] },
+];
+
+function cargarClientes() {
+  const saved = localStorage.getItem('pm_clientes');
+  if (saved) {
+    try { return JSON.parse(saved); } catch(e) {}
+  }
+  return JSON.parse(JSON.stringify(CLIENTES_DEFAULT));
+}
+
+function guardarClientes(lista) {
+  localStorage.setItem('pm_clientes', JSON.stringify(lista));
+}
+
+let CLIENTES = cargarClientes();
+
+// ════════════════════════════════════════════════════════════
+// TABLA DE PRECIOS POR CLIENTE Y ZONA
+// IVA 21% se aplica solo a SPORT MOTORS y CITY KIDS
+// ════════════════════════════════════════════════════════════
+const PRECIOS = {
+  'SPORT MOTORS': {
+    iva: true,
+    zonas: {
+      'CABA':3457, 'Avellaneda':3457, 'Lanús':3457, 'Quilmes':3457,
+      'Berazategui':5527, 'Florencio Varela':5527, 'Almirante Brown':5527, 'Lomas de Zamora':5527
+    },
+    default: 7683
+  },
+  'CITY KIDS': {
+    iva: true,
+    zonas: {
+      'Quilmes':4610, 'Avellaneda':4610, 'Lanús':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370, 'CABA':7370
+    },
+    default: 10245
+  },
+  'AUTOPARTES LEIVA': {
+    iva: false,
+    zonas: {
+      'Berazategui':4490,
+      'Quilmes':6490, 'Florencio Varela':6490
+    },
+    default: 8490
+  },
+  'REFRIGERACION QUILMES': {
+    iva: false,
+    zonas: {
+      'Avellaneda':4610, 'Lanús':4610, 'Quilmes':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370
+    },
+    default: 10245
+  },
+  'IMPACTO 3D': {
+    iva: false,
+    zonas: {
+      'Avellaneda':4610, 'Lanús':4610, 'Quilmes':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370
+    },
+    default: 10245
+  },
+  'FEDAN': {
+    iva: false,
+    zonas: {
+      'Avellaneda':4610, 'Lanús':4610, 'Quilmes':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370
+    },
+    default: 10245
+  },
+  'HERNAN CASTELLO': {
+    iva: false,
+    zonas: {
+      'Avellaneda':4610, 'Lanús':4610, 'Quilmes':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370
+    },
+    default: 10245
+  },
+  '__PARTICULAR__': {
+    iva: false,
+    zonas: {
+      'Avellaneda':4610, 'Lanús':4610, 'Quilmes':4610,
+      'Berazategui':7370, 'Florencio Varela':7370, 'Almirante Brown':7370, 'Lomas de Zamora':7370
+    },
+    default: 10245
+  }
+};
+
+// Normaliza partido para buscar en tabla de precios (elimina acentos, mayúsculas)
+function normalizarPartido(p) {
+  if (!p) return '';
+  return p.trim()
+    .replace(/á/gi,'a').replace(/é/gi,'e').replace(/í/gi,'i').replace(/ó/gi,'o').replace(/ú/gi,'u')
+    .replace(/Á/g,'A').replace(/É/g,'E').replace(/Í/g,'I').replace(/Ó/g,'O').replace(/Ú/g,'U');
+}
+
+function calcularPrecio(cliente, partido, tipoEnvio) {
+  // Particulares
+  const key = (tipoEnvio === 'Particular') ? '__PARTICULAR__' : (cliente || '').toUpperCase().trim();
+  // Buscar entrada exacta
+  let entry = PRECIOS[key] || PRECIOS[Object.keys(PRECIOS).find(k => k === key)] || null;
+  // Si no hay entrada específica, usar PARTICULAR como fallback
+  if (!entry) entry = PRECIOS['__PARTICULAR__'];
+
+  // Buscar precio por zona (normalizado)
+  const pNorm = normalizarPartido(partido);
+  let precioBase = entry.default;
+  for (const [zona, precio] of Object.entries(entry.zonas)) {
+    if (normalizarPartido(zona) === pNorm) { precioBase = precio; break; }
+  }
+
+  const precioFinal = entry.iva ? Math.round(precioBase * 1.21) : precioBase;
+  return { base: precioBase, final: precioFinal, iva: entry.iva };
+}
+
+function formatPesos(n) {
+  return '$' + n.toLocaleString('es-AR');
+}
+
+
+
+// ════════════════════════════════════════════════════════════
+// TABLA CP → PARTIDO
+// ════════════════════════════════════════════════════════════
+const CP_PARTIDOS = {
+  '1000':'CABA','1001':'CABA','1002':'CABA','1003':'CABA','1004':'CABA','1005':'CABA','1006':'CABA','1007':'CABA','1008':'CABA','1009':'CABA','1010':'CABA','1011':'CABA','1012':'CABA','1013':'CABA','1014':'CABA','1015':'CABA','1016':'CABA','1017':'CABA','1018':'CABA','1019':'CABA','1020':'CABA','1021':'CABA','1022':'CABA','1023':'CABA','1024':'CABA','1025':'CABA','1026':'CABA','1027':'CABA','1028':'CABA','1029':'CABA','1030':'CABA','1031':'CABA','1032':'CABA','1033':'CABA','1034':'CABA','1035':'CABA','1036':'CABA','1037':'CABA','1038':'CABA','1039':'CABA','1040':'CABA','1041':'CABA','1042':'CABA','1043':'CABA','1044':'CABA','1045':'CABA','1046':'CABA','1047':'CABA','1048':'CABA','1049':'CABA','1050':'CABA','1051':'CABA','1052':'CABA','1053':'CABA','1054':'CABA','1055':'CABA','1056':'CABA','1057':'CABA','1058':'CABA','1059':'CABA','1060':'CABA','1061':'CABA','1062':'CABA','1063':'CABA','1064':'CABA','1065':'CABA','1066':'CABA','1067':'CABA','1068':'CABA','1069':'CABA','1070':'CABA','1071':'CABA','1072':'CABA','1073':'CABA','1074':'CABA','1075':'CABA','1076':'CABA','1077':'CABA','1078':'CABA','1079':'CABA','1080':'CABA','1081':'CABA','1082':'CABA','1083':'CABA','1084':'CABA','1085':'CABA','1086':'CABA','1087':'CABA','1088':'CABA','1089':'CABA','1090':'CABA','1091':'CABA','1092':'CABA','1093':'CABA','1094':'CABA','1095':'CABA','1096':'CABA','1097':'CABA','1098':'CABA','1099':'CABA','1100':'CABA','1101':'CABA','1102':'CABA','1103':'CABA','1104':'CABA','1105':'CABA','1106':'CABA','1107':'CABA','1108':'CABA','1109':'CABA','1110':'CABA','1111':'CABA','1112':'CABA','1113':'CABA','1114':'CABA','1115':'CABA','1116':'CABA','1117':'CABA','1118':'CABA','1119':'CABA','1120':'CABA','1121':'CABA','1122':'CABA','1123':'CABA','1124':'CABA','1125':'CABA','1126':'CABA','1127':'CABA','1128':'CABA','1129':'CABA','1130':'CABA','1131':'CABA','1132':'CABA','1133':'CABA','1134':'CABA','1135':'CABA','1136':'CABA','1137':'CABA','1138':'CABA','1139':'CABA','1140':'CABA','1141':'CABA','1142':'CABA','1143':'CABA','1144':'CABA','1145':'CABA','1146':'CABA','1147':'CABA','1148':'CABA','1149':'CABA','1150':'CABA','1151':'CABA','1152':'CABA','1153':'CABA','1154':'CABA','1155':'CABA','1156':'CABA','1157':'CABA','1158':'CABA','1159':'CABA','1160':'CABA','1161':'CABA','1162':'CABA','1163':'CABA','1164':'CABA','1165':'CABA','1166':'CABA','1167':'CABA','1168':'CABA','1169':'CABA','1170':'CABA','1171':'CABA','1172':'CABA','1173':'CABA','1174':'CABA','1175':'CABA','1176':'CABA','1177':'CABA','1178':'CABA','1179':'CABA','1180':'CABA','1181':'CABA','1182':'CABA','1183':'CABA','1184':'CABA','1185':'CABA','1186':'CABA','1187':'CABA','1188':'CABA','1189':'CABA','1190':'CABA','1191':'CABA','1192':'CABA','1193':'CABA','1194':'CABA','1195':'CABA','1196':'CABA','1197':'CABA','1198':'CABA','1199':'CABA','1200':'CABA','1201':'CABA','1202':'CABA','1203':'CABA','1204':'CABA','1205':'CABA','1206':'CABA','1207':'CABA','1208':'CABA','1209':'CABA','1210':'CABA','1211':'CABA','1212':'CABA','1213':'CABA','1214':'CABA','1215':'CABA','1216':'CABA','1217':'CABA','1218':'CABA','1219':'CABA','1220':'CABA','1221':'CABA','1222':'CABA','1223':'CABA','1224':'CABA','1225':'CABA','1226':'CABA','1227':'CABA','1228':'CABA','1229':'CABA','1230':'CABA','1231':'CABA','1232':'CABA','1233':'CABA','1234':'CABA','1235':'CABA','1236':'CABA','1237':'CABA','1238':'CABA','1239':'CABA','1240':'CABA','1241':'CABA','1242':'CABA','1243':'CABA','1244':'CABA','1245':'CABA','1246':'CABA','1247':'CABA','1248':'CABA','1249':'CABA','1250':'CABA','1251':'CABA','1252':'CABA','1253':'CABA','1254':'CABA','1255':'CABA','1256':'CABA','1257':'CABA','1258':'CABA','1259':'CABA','1260':'CABA','1261':'CABA','1262':'CABA','1263':'CABA','1264':'CABA','1265':'CABA','1266':'CABA','1267':'CABA','1268':'CABA','1269':'CABA','1270':'CABA','1271':'CABA','1272':'CABA','1273':'CABA','1274':'CABA','1275':'CABA','1276':'CABA','1277':'CABA','1278':'CABA','1279':'CABA','1280':'CABA','1281':'CABA','1282':'CABA','1283':'CABA','1284':'CABA','1285':'CABA','1286':'CABA','1287':'CABA','1288':'CABA','1289':'CABA','1290':'CABA','1291':'CABA','1292':'CABA','1293':'CABA','1294':'CABA','1295':'CABA','1296':'CABA','1297':'CABA','1298':'CABA','1299':'CABA','1300':'CABA','1301':'CABA','1302':'CABA','1303':'CABA','1304':'CABA','1305':'CABA','1306':'CABA','1307':'CABA','1308':'CABA','1309':'CABA','1310':'CABA','1311':'CABA','1312':'CABA','1313':'CABA','1314':'CABA','1315':'CABA','1316':'CABA','1317':'CABA','1318':'CABA','1319':'CABA','1320':'CABA','1321':'CABA','1322':'CABA','1323':'CABA','1324':'CABA','1325':'CABA','1326':'CABA','1327':'CABA','1328':'CABA','1329':'CABA','1330':'CABA','1331':'CABA','1332':'CABA','1333':'CABA','1334':'CABA','1335':'CABA','1336':'CABA','1337':'CABA','1338':'CABA','1339':'CABA','1340':'CABA','1341':'CABA','1342':'CABA','1343':'CABA','1344':'CABA','1345':'CABA','1346':'CABA','1347':'CABA','1348':'CABA','1349':'CABA','1350':'CABA','1351':'CABA','1352':'CABA','1353':'CABA','1354':'CABA','1355':'CABA','1356':'CABA','1357':'CABA','1358':'CABA','1359':'CABA','1360':'CABA','1361':'CABA','1362':'CABA','1363':'CABA','1364':'CABA','1365':'CABA','1366':'CABA','1367':'CABA','1368':'CABA','1369':'CABA','1370':'CABA','1371':'CABA','1372':'CABA','1373':'CABA','1374':'CABA','1375':'CABA','1376':'CABA','1377':'CABA','1378':'CABA','1379':'CABA','1380':'CABA','1381':'CABA','1382':'CABA','1383':'CABA','1384':'CABA','1385':'CABA','1386':'CABA','1387':'CABA','1388':'CABA','1389':'CABA','1390':'CABA','1391':'CABA','1392':'CABA','1393':'CABA','1394':'CABA','1395':'CABA','1396':'CABA','1397':'CABA','1398':'CABA','1399':'CABA','1400':'CABA','1401':'CABA','1402':'CABA','1403':'CABA','1404':'CABA','1405':'CABA','1406':'CABA','1407':'CABA','1408':'CABA','1409':'CABA','1410':'CABA','1411':'CABA','1412':'CABA','1413':'CABA','1414':'CABA','1415':'CABA','1416':'CABA','1417':'CABA','1418':'CABA','1419':'CABA','1420':'CABA','1421':'CABA','1422':'CABA','1423':'CABA','1424':'CABA','1425':'CABA','1426':'CABA','1427':'CABA','1428':'CABA','1429':'CABA','1430':'CABA','1431':'CABA','1432':'CABA','1433':'CABA','1434':'CABA','1435':'CABA','1436':'CABA','1437':'CABA','1438':'CABA','1439':'CABA','1440':'CABA','1441':'CABA','1442':'CABA','1443':'CABA','1444':'CABA','1445':'CABA','1446':'CABA','1447':'CABA','1448':'CABA','1449':'CABA','1450':'CABA','1451':'CABA','1452':'CABA','1453':'CABA','1454':'CABA','1455':'CABA','1456':'CABA','1457':'CABA','1458':'CABA','1459':'CABA','1460':'CABA','1461':'CABA','1462':'CABA','1463':'CABA','1464':'CABA','1465':'CABA','1466':'CABA','1467':'CABA','1468':'CABA','1469':'CABA','1470':'CABA','1471':'CABA','1472':'CABA','1473':'CABA','1474':'CABA','1475':'CABA','1476':'CABA','1477':'CABA','1478':'CABA','1479':'CABA','1480':'CABA','1481':'CABA','1482':'CABA','1483':'CABA','1484':'CABA','1485':'CABA','1486':'CABA','1487':'CABA','1488':'CABA','1489':'CABA','1490':'CABA','1491':'CABA','1492':'CABA','1493':'CABA','1494':'CABA','1495':'CABA','1496':'CABA','1497':'CABA','1498':'CABA','1499':'CABA',
+  '1601':'Vicente López','1602':'Vicente López','1603':'Vicente López','1604':'Vicente López','1605':'Vicente López','1606':'San Martín','1607':'San Martín','1608':'San Martín','1609':'San Martín','1610':'San Isidro','1611':'San Isidro','1612':'San Isidro','1613':'San Isidro','1614':'San Isidro','1615':'San Isidro','1616':'San Isidro','1617':'San Isidro','1618':'Escobar','1619':'Escobar','1620':'San Isidro','1621':'San Isidro','1622':'San Isidro','1623':'San Isidro','1624':'San Isidro','1625':'Escobar','1626':'Escobar','1627':'Pilar','1628':'Pilar','1629':'Pilar','1630':'Pilar','1631':'Pilar','1632':'Pilar','1633':'Pilar','1634':'Pilar','1635':'Pilar','1636':'San Fernando','1637':'San Fernando','1638':'San Fernando','1639':'San Fernando','1640':'San Fernando','1641':'San Fernando','1642':'San Fernando','1643':'San Fernando','1644':'San Fernando','1645':'San Fernando','1646':'San Fernando','1647':'San Fernando','1648':'San Fernando','1649':'San Fernando','1650':'San Martín','1651':'San Martín','1652':'San Martín','1653':'San Martín','1654':'San Martín','1655':'San Martín','1656':'San Martín','1657':'San Martín','1658':'San Martín','1659':'San Martín','1660':'La Matanza','1661':'La Matanza','1662':'La Matanza','1663':'La Matanza','1664':'La Matanza','1665':'La Matanza','1666':'La Matanza','1667':'La Matanza','1668':'La Matanza','1669':'La Matanza','1670':'Tigre','1671':'Tigre','1672':'Tigre','1673':'Tigre','1674':'Tigre','1675':'Tigre','1676':'Tigre','1677':'Tigre','1678':'Tigre','1679':'Tigre','1680':'Tigre','1681':'Tigre','1682':'Tigre','1683':'Tigre','1684':'Tigre','1685':'Tigre','1686':'Tigre','1687':'Tigre','1688':'Tigre','1689':'Tigre','1690':'Tres de Febrero','1691':'Tres de Febrero','1692':'Tres de Febrero','1693':'Tres de Febrero','1694':'Tres de Febrero','1695':'Tres de Febrero','1696':'Tres de Febrero','1697':'Tres de Febrero','1698':'Tres de Febrero','1699':'Tres de Febrero','1700':'Ituzaingó','1701':'Ituzaingó','1702':'Ituzaingó','1703':'Ituzaingó','1704':'Morón','1705':'Morón','1706':'Morón','1707':'Morón','1708':'Morón','1709':'Morón','1710':'San Antonio de Padua','1711':'Morón','1712':'Castelar','1713':'Morón','1714':'Ituzaingó','1715':'Morón','1716':'Morón','1717':'Morón','1718':'Morón','1719':'Morón','1720':'La Matanza','1721':'La Matanza','1722':'La Matanza','1723':'La Matanza','1724':'Merlo','1725':'Merlo','1726':'Merlo','1727':'Merlo','1728':'Merlo','1729':'Merlo','1730':'Merlo','1731':'Merlo','1732':'Merlo','1733':'Merlo','1734':'Merlo','1735':'Merlo','1736':'Merlo','1737':'Moreno','1738':'Moreno','1739':'Moreno','1740':'Moreno','1741':'Moreno','1742':'Moreno','1743':'Moreno','1744':'Moreno','1745':'Moreno','1746':'Moreno','1747':'Moreno','1748':'Moreno','1749':'Moreno','1750':'La Matanza','1751':'La Matanza','1752':'La Matanza','1753':'La Matanza','1754':'La Matanza','1755':'La Matanza','1756':'La Matanza','1757':'La Matanza','1758':'La Matanza','1759':'La Matanza','1760':'La Matanza','1761':'La Matanza','1762':'La Matanza','1763':'La Matanza','1764':'La Matanza','1765':'La Matanza','1766':'La Matanza','1767':'La Matanza','1768':'La Matanza','1769':'La Matanza','1770':'La Matanza','1771':'La Matanza','1772':'La Matanza','1773':'La Matanza','1774':'La Matanza','1775':'La Matanza','1776':'La Matanza','1777':'La Matanza','1778':'La Matanza','1779':'La Matanza','1780':'La Matanza','1781':'La Matanza','1782':'La Matanza','1783':'La Matanza','1784':'La Matanza','1785':'La Matanza','1786':'La Matanza','1787':'La Matanza','1788':'La Matanza','1789':'La Matanza','1790':'La Matanza','1791':'La Matanza','1792':'La Matanza','1793':'La Matanza','1794':'La Matanza','1795':'La Matanza','1796':'La Matanza','1797':'La Matanza','1798':'La Matanza','1799':'La Matanza','1800':'La Matanza','1801':'La Matanza','1802':'La Matanza','1803':'La Matanza','1804':'La Matanza','1806':'Cañuelas','1807':'Cañuelas','1820':'Esteban Echeverría','1821':'Esteban Echeverría','1822':'Esteban Echeverría','1823':'Esteban Echeverría','1824':'Esteban Echeverría','1825':'Esteban Echeverría','1826':'Esteban Echeverría','1827':'Esteban Echeverría','1828':'Esteban Echeverría','1829':'Esteban Echeverría','1830':'Esteban Echeverría','1831':'Esteban Echeverría','1832':'Esteban Echeverría','1833':'Esteban Echeverría','1834':'Esteban Echeverría','1835':'Esteban Echeverría','1836':'Esteban Echeverría','1837':'Esteban Echeverría','1838':'Esteban Echeverría','1839':'Esteban Echeverría','1840':'Lanús','1841':'Lanús','1842':'Lanús','1843':'Lanús','1844':'Lanús','1845':'Lanús','1846':'Lanús','1847':'Lanús','1848':'Lanús','1849':'Lanús','1850':'Lanús','1851':'Lanús','1852':'Lanús','1853':'Lanús','1854':'Lanús','1855':'Lanús','1856':'Lanús','1857':'Lanús','1858':'Lanús','1859':'Lanús','1860':'Avellaneda','1861':'Avellaneda','1862':'San Vicente','1863':'San Vicente','1864':'San Vicente','1865':'San Vicente','1866':'San Vicente','1867':'San Vicente','1868':'San Vicente','1869':'San Vicente','1870':'Avellaneda','1871':'Avellaneda','1872':'Avellaneda','1873':'Avellaneda','1874':'Avellaneda','1875':'Avellaneda','1876':'Quilmes','1877':'Quilmes','1878':'Quilmes','1879':'Quilmes','1880':'Quilmes','1881':'Quilmes','1882':'Quilmes','1883':'Quilmes','1884':'Berazategui','1885':'Berazategui','1886':'Berazategui','1887':'Berazategui','1888':'Florencio Varela','1889':'Florencio Varela','1890':'Florencio Varela','1891':'Florencio Varela','1892':'Florencio Varela','1893':'Florencio Varela','1894':'Florencio Varela','1895':'Florencio Varela','1896':'Florencio Varela','1897':'Florencio Varela','1898':'Florencio Varela','1899':'Florencio Varela','1900':'La Plata','1901':'La Plata','1902':'La Plata','1903':'La Plata','1904':'La Plata','1980':'Almirante Brown','1981':'Almirante Brown','1982':'Almirante Brown','1983':'Almirante Brown','1984':'Almirante Brown','1985':'Almirante Brown','1986':'Almirante Brown','1987':'Almirante Brown','1988':'Almirante Brown','1989':'Almirante Brown','1990':'Lomas de Zamora','1991':'Lomas de Zamora','1992':'Lomas de Zamora','1993':'Lomas de Zamora','1994':'Lomas de Zamora','1995':'Lomas de Zamora','1996':'Lomas de Zamora','1997':'Lomas de Zamora','1998':'Lomas de Zamora','1999':'Lomas de Zamora','2000':'Rosario','2001':'Rosario'
+};
+
+function cpAPartido(cp) {
+  if (!cp) return '';
+  return CP_PARTIDOS[String(cp).trim()] || '';
+}
+
+// ════════════════════════════════════════════════════════════
+// NAVEGACIÓN
+// ════════════════════════════════════════════════════════════
+function showTab(tab) {
+  ['carga','clientes','historial','reporte'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.nav-tab').forEach((btn, i) => {
+    btn.classList.toggle('active', ['carga','clientes','historial','reporte'][i] === tab);
+  });
+  if (tab === 'clientes') renderClientesPanel();
+  if (tab === 'historial') renderHistorial();
+  if (tab === 'reporte') {
+    // poner fecha de hoy por defecto
+    document.getElementById('rep-fecha').value = new Date().toISOString().split('T')[0];
+    generarReporte();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// PRIORIDAD 1: DETECCIÓN DE DUPLICADOS
+// ════════════════════════════════════════════════════════════
+async function hashArchivo(file) {
+  const buf = await file.arrayBuffer();
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  const hashArr = Array.from(new Uint8Array(hashBuf));
+  return hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function detectarDuplicados(fileArr) {
+  const hashes = {};
+  const duplicados = []; // índices con duplicado
+  for (let i = 0; i < fileArr.length; i++) {
+    const h = await hashArchivo(fileArr[i]);
+    if (hashes[h] !== undefined) {
+      duplicados.push({ idx: i, original: hashes[h], nombre: fileArr[i].name });
+    } else {
+      hashes[h] = i;
+    }
+  }
+  return duplicados;
+}
+
+// ════════════════════════════════════════════════════════════
+// ETIQUETA PROPIA
+// ════════════════════════════════════════════════════════════
+const ETIQUETA_PROPIA = ['POSTAL MAS','POSTALMAS','POSTAL+'];
+
+// Devuelve { nombre, confianza }
+// alta        = nro_vendedor + (alias o dirección) coinciden
+// media       = solo uno de los criterios coincide
+// desconocido = ninguno coincide → queda nombre raw para revisión manual
+function resolverCliente(nombreRaw, direccionRaw, nroVendedor) {
+  const nr = (nombreRaw || '').toUpperCase();
+  const dr = (direccionRaw || '').toUpperCase();
+  const nv = (nroVendedor || '').replace(/\D/g, '');
+  for (const c of CLIENTES) {
+    const matchNV         = nv && (c.nros_vendedor || []).some(n => n.replace(/\D/g,'') === nv);
+    const matchAlias      = c.aliases.some(a => nr.includes(a.toUpperCase()));
+    const matchDir        = c.direcciones.some(d => dr.includes(d.toUpperCase()) || nr.includes(d.toUpperCase()));
+    const matchSecundario = matchAlias || matchDir;
+    if (matchNV && matchSecundario) return { nombre: c.nombre, confianza: 'alta' };
+    if (matchNV || matchSecundario) return { nombre: c.nombre, confianza: 'media' };
+  }
+  return { nombre: nombreRaw || '', confianza: 'desconocido' };
+}
+
+function esEtiquetaPropia(nombreRaw) {
+  const nr = (nombreRaw || '').toUpperCase();
+  return ETIQUETA_PROPIA.some(e => nr.includes(e.toUpperCase()));
+}
+
+async function extraerQRBase64(imgUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const x = img.width * 0.15, y = img.height * 0.25;
+        const w = img.width * 0.55, h = img.height * 0.35;
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.5));
+      } catch(e) { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    img.src = imgUrl;
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// ESTADO PRINCIPAL
+// ════════════════════════════════════════════════════════════
+let files = [], paquetes = [];
+let todayKey = 'pm_count_' + new Date().toDateString();
+let todayCount = parseInt(localStorage.getItem(todayKey) || '0');
+document.getElementById('counter').textContent = todayCount;
+
+// ════════════════════════════════════════════════════════════
+// CARGA DE ARCHIVOS CON DETECCIÓN DE DUPLICADOS
+// ════════════════════════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change', async function(e) {
+  files = Array.from(e.target.files);
+  const grid = document.getElementById('preview-grid');
+  grid.innerHTML = '';
+
+  // Detectar duplicados
+  const duplicados = await detectarDuplicados(files);
+  const dupIdxs = new Set(duplicados.map(d => d.idx));
+
+  files.forEach((f, i) => {
+    const img = document.createElement('img');
+    img.className = 'preview-thumb' + (dupIdxs.has(i) ? ' duplicate' : '');
+    img.src = URL.createObjectURL(f);
+    img.title = dupIdxs.has(i) ? '⚠ DUPLICADO: ' + f.name : f.name;
+    grid.appendChild(img);
+  });
+
+  // Mostrar alerta de duplicados
+  const alertBox = document.getElementById('dup-alert-box');
+  if (duplicados.length > 0) {
+    alertBox.classList.remove('hidden');
+    alertBox.innerHTML = `<div class="dup-alert">
+      <div class="dup-alert-icon">⚠️</div>
+      <div>
+        <div class="dup-alert-title">${duplicados.length} imagen${duplicados.length>1?'es':''} duplicada${duplicados.length>1?'s':''} detectada${duplicados.length>1?'s':''}</div>
+        <div class="dup-alert-sub">${duplicados.map(d=>'• '+d.nombre).join('<br>')}<br><br>Podés procesarlas igual o quitarlas antes de continuar.</div>
+      </div>
+    </div>`;
+  } else {
+    alertBox.classList.add('hidden');
+    alertBox.innerHTML = '';
+  }
+
+  document.getElementById('btnProcesar').disabled = files.length === 0;
+});
+
+// ════════════════════════════════════════════════════════════
+// PROCESAMIENTO
+// ════════════════════════════════════════════════════════════
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = ev => res({ base64: ev.target.result.split(',')[1], mime: file.type, url: ev.target.result });
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function analizarImagen(base64, mime, imgUrl) {
+  const prompt = `Analizá esta imagen de una etiqueta de envío y devolvé SOLO un JSON puro sin backticks.
+
+REGLAS:
+- Si la etiqueta dice "POSTAL MAS", "POSTALMAS", "POSTAL+" o "CITY KIDS" como remitente → es etiqueta_propia = true
+- Si es etiqueta propia: tipo_envio = "Particular", leer el campo "Observaciones:" para obs
+- Si es Mercado Libre: tipo_envio = "Flex"
+- Para cliente: extraer el nombre del remitente/vendedor de arriba de la etiqueta (sin número de cuenta #XXXXX)
+- Para partido: partido o municipio argentino. Barrios CABA = "CABA". Nordelta = "Tigre". GBA: Quilmes, Avellaneda, Lanús, Lomas de Zamora, La Matanza, Morón, Esteban Echeverría, Vicente López, San Isidro, Tigre, Merlo, Moreno, Pilar, San Fernando, Florencio Varela, Berazategui, Almirante Brown, Hurlingham, etc.
+- Para direccion_remitente: la dirección que aparece debajo del nombre del vendedor/remitente (arriba de la etiqueta)
+
+{"cliente_raw":"nombre del remitente/vendedor tal cual aparece ARRIBA de la etiqueta sin número de cuenta","nro_vendedor":"el número que aparece JUSTO DESPUÉS del símbolo # en la línea del nombre del vendedor/remitente (ej: si dice 'JAVIER ROMERO #105497535' → extraer '105497535'). Si no hay # devolver cadena vacía","direccion_remitente":"dirección del remitente que aparece debajo de su nombre (arriba de la etiqueta)","partido":"partido del DESTINATARIO. Leé el texto grande en el centro de la etiqueta que dice la localidad/partido (ej: CABA, MERLO, TIGRE, NORDELTA, FLORENCIO VARELA, etc). ESE es el partido, NO el de la dirección del remitente de arriba. Convertí: NORDELTA=Tigre, cualquier barrio porteño=CABA, resto de GBA=el partido que corresponde","direccion":"dirección de entrega después de Direccion: en la parte inferior de la etiqueta","tipo_envio":"Flex o Particular","cp":"código postal del destinatario, el número que aparece después de CP: en grande (ej: 1439, 1670, 1625)","nro_envio":"el número que aparece después de la palabra Envio: (NO el Pack ID que empieza con 20000). En etiquetas Mercado Libre el Envio: generalmente empieza con 46, 47, 48 o 49 y tiene 11 dígitos. Si dice Envio: 4700317 7949 el número completo es 47003177949. Si dice Envio: 4685406 0411 el número es 46854060411. Copiá todos los dígitos del Envio: juntos sin espacios. NUNCA uses el Pack ID (el que empieza con 20000)","obs":"dejar siempre vacío","etiqueta_propia":false}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'x-api-key':ANTHROPIC_KEY, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+    body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:600, messages:[{ role:'user', content:[
+      { type:'image', source:{ type:'base64', media_type:mime, data:base64 } },
+      { type:'text', text:prompt }
+    ]}]})
+  });
+  if (!resp.ok) { const e = await resp.json(); throw new Error(e.error?.message || 'API error'); }
+  const data = await resp.json();
+  const text = data.content.map(b => b.text||'').join('');
+  const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+
+  if (!parsed.etiqueta_propia && !esEtiquetaPropia(parsed.cliente_raw)) parsed.obs = '';
+
+  if (parsed.nro_envio) {
+    parsed.nro_envio = String(parsed.nro_envio).replace(/\s+/g,'').replace(/[^0-9]/g,'');
+    if (parsed.nro_envio.startsWith('20000') || parsed.nro_envio.startsWith('200001')) parsed.nro_envio = '';
+  }
+
+  const partidoFromCP = cpAPartido(parsed.cp);
+  if (partidoFromCP) parsed.partido = partidoFromCP;
+
+  const clienteResult = resolverCliente(parsed.cliente_raw, parsed.direccion_remitente, parsed.nro_vendedor);
+  parsed.cliente   = clienteResult.nombre;
+  parsed.confianza = clienteResult.confianza;
+
+  // Calcular precio según cliente + zona
+  const precioCalc = calcularPrecio(parsed.cliente, parsed.partido, parsed.tipo_envio);
+  parsed.precio_base  = precioCalc.base;
+  parsed.precio_final = precioCalc.final;
+  parsed.precio_iva   = precioCalc.iva;
+
+  if (parsed.cliente === 'AUTOPARTES LEIVA' && (!parsed.partido || parsed.partido === 'Avellaneda')) {
+    if (parsed.cp === '1884') parsed.partido = 'Berazategui';
+  }
+
+  if (parsed.etiqueta_propia || esEtiquetaPropia(parsed.cliente_raw)) {
+    parsed.tipo_envio = 'Particular';
+    parsed.qr_base64 = '';
+  } else {
+    parsed.qr_base64 = await extraerQRBase64(imgUrl);
+  }
+
+  return parsed;
+}
+
+function tieneErrores(p) {
+  // Error si faltan datos críticos O si el cliente no pudo identificarse con confianza
+  return !p.cliente || !p.partido || !p.direccion || p.confianza === 'desconocido';
+}
+
+function renderItem(p, index, listId) {
+  const list = document.getElementById(listId);
+  const hasErr = tieneErrores(p);
+  // Badge de confianza: doble check pasó = verde, solo un criterio = naranja, ninguno = rojo
+  const confBadge = p.confianza === 'alta'
+    ? '<span style="font-size:10px;background:rgba(0,229,160,0.15);color:var(--green);border:1px solid rgba(0,229,160,0.3);border-radius:999px;padding:2px 7px;margin-left:6px;">✓✓</span>'
+    : p.confianza === 'media'
+    ? '<span style="font-size:10px;background:rgba(255,180,0,0.15);color:var(--orange);border:1px solid rgba(255,180,0,0.3);border-radius:999px;padding:2px 7px;margin-left:6px;">✓</span>'
+    : '<span style="font-size:10px;background:rgba(255,96,96,0.15);color:var(--red);border:1px solid rgba(255,96,96,0.3);border-radius:999px;padding:2px 7px;margin-left:6px;">?</span>';
+  const div = document.createElement('div');
+  div.className = 'pkg-item ' + (hasErr ? 'error' : 'ok');
+  div.id = 'pkg-' + index;
+  div.innerHTML = `
+    <div class="pkg-header" onclick="toggleForm(${index})">
+      <img class="pkg-thumb" src="${p.imgUrl}" alt="">
+      <div class="pkg-info">
+        <div class="pkg-name" style="display:flex;align-items:center;">${p.cliente || '⚠ Sin cliente'}${confBadge}</div>
+        <div class="pkg-summary">${p.partido||'—'} · ${p.direccion ? p.direccion.substring(0,20)+'...' : '—'} · <span style="color:var(--green);font-weight:700;">${p.precio_final ? formatPesos(p.precio_final) : '—'}${p.precio_iva ? ' c/IVA' : ''}</span></div>
+      </div>
+      <div class="pkg-badge ${hasErr?'error':'ok'}">${hasErr?'⚠ Revisar':'✓ Listo'}</div>
+    </div>
+    <div class="pkg-form ${hasErr?'open':''}" id="form-${index}">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label class="form-label">Cliente (vendedor)</label>
+          <input class="form-input ${!p.cliente?'has-error':''}" id="fi-cliente-${index}" value="${p.cliente||''}" placeholder="Ej: SPORT MOTORS">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Partido</label>
+          <input class="form-input ${!p.partido?'has-error':''}" id="fi-partido-${index}" value="${p.partido||''}" placeholder="Ej: CABA">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Tipo de envío</label>
+          <div class="radio-row">
+            <label class="radio-opt"><input type="radio" name="tipo-${index}" value="Flex" ${p.tipo_envio==='Flex'?'checked':''}> Flex</label>
+            <label class="radio-opt"><input type="radio" name="tipo-${index}" value="Particular" ${p.tipo_envio==='Particular'?'checked':''}> Particular</label>
+          </div>
+        </div>
+        <div class="form-field full">
+          <label class="form-label">Dirección de entrega</label>
+          <input class="form-input ${!p.direccion?'has-error':''}" id="fi-direccion-${index}" value="${p.direccion||''}" placeholder="Calle y número">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Nro de envío</label>
+          <input class="form-input" id="fi-envio-${index}" value="${p.nro_envio||''}" placeholder="Tracking">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Observaciones</label>
+          <input class="form-input" id="fi-obs-${index}" value="${p.obs||''}" placeholder="Monto si cobra">
+        </div>
+        <div class="form-field full" style="margin-top:4px;">
+          <div style="background:rgba(0,229,160,0.07);border:1px solid rgba(0,229,160,0.2);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;">Precio del envío</div>
+              <div id="precio-display-${index}" style="font-size:20px;font-weight:800;color:var(--green);margin-top:2px;">${p.precio_final ? formatPesos(p.precio_final) : '—'}</div>
+            </div>
+            <div style="text-align:right;font-size:11px;color:var(--gray);">
+              ${p.precio_iva ? '<span style="background:rgba(0,229,160,0.15);color:var(--green);padding:2px 8px;border-radius:999px;font-size:10px;">+IVA incluido</span>' : ''}
+              <div style="margin-top:4px;">Base: ${p.precio_base ? formatPesos(p.precio_base) : '—'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  list.appendChild(div);
+}
+
+function toggleForm(i) { document.getElementById('form-'+i).classList.toggle('open'); }
+
+function leerForm(i) {
+  const cliente   = document.getElementById('fi-cliente-'+i)?.value.trim() || paquetes[i].cliente || '';
+  const partido   = document.getElementById('fi-partido-'+i)?.value.trim() || paquetes[i].partido || '';
+  const tipo_envio = document.querySelector(`input[name="tipo-${i}"]:checked`)?.value || paquetes[i].tipo_envio || 'Flex';
+  const precioCalc = calcularPrecio(cliente, partido, tipo_envio);
+  return {
+    cliente,
+    partido,
+    direccion: document.getElementById('fi-direccion-'+i)?.value.trim() || paquetes[i].direccion || '',
+    tipo_envio,
+    nro_envio: document.getElementById('fi-envio-'+i)?.value.trim() || paquetes[i].nro_envio || '',
+    obs: document.getElementById('fi-obs-'+i)?.value.trim() || paquetes[i].obs || '',
+    qr_base64: paquetes[i].qr_base64 || '',
+    precio_base:  precioCalc.base,
+    precio_final: precioCalc.final,
+    precio_iva:   precioCalc.iva
+  };
+}
+
+async function procesarTodas() {
+  if (!files.length) return;
+  paquetes = [];
+  document.getElementById('step-upload').classList.add('hidden');
+  document.getElementById('step-processing').classList.remove('hidden');
+  const list = document.getElementById('pkg-list-processing');
+  list.innerHTML = '';
+
+  for (let i = 0; i < files.length; i++) {
+    const url = URL.createObjectURL(files[i]);
+    paquetes.push({ imgUrl: url, procesando: true });
+    const div = document.createElement('div');
+    div.className = 'pkg-item processing';
+    div.id = 'pkg-proc-'+i;
+    div.innerHTML = `<div class="pkg-header"><img class="pkg-thumb" src="${url}"><div class="pkg-info"><div class="pkg-name">${files[i].name}</div><div class="pkg-summary">Procesando...</div></div><div class="pkg-badge processing"><div class="spinner"></div></div></div>`;
+    list.appendChild(div);
+  }
+
+  const BATCH = 3;
+  for (let i = 0; i < files.length; i += BATCH) {
+    await Promise.all(files.slice(i, i+BATCH).map(async (file, bi) => {
+      const idx = i + bi;
+      try {
+        const { base64, mime, url } = await fileToBase64(file);
+        const parsed = await analizarImagen(base64, mime, url);
+        paquetes[idx] = { ...parsed, imgUrl: url, procesando: false };
+      } catch(e) {
+        paquetes[idx] = { imgUrl: URL.createObjectURL(file), procesando: false, cliente:'', partido:'', direccion:'', error:true };
+      }
+      const done = paquetes.filter(p => !p.procesando).length;
+      const pct = Math.round(done / files.length * 100);
+      document.getElementById('prog-fill').style.width = pct+'%';
+      document.getElementById('prog-pct').textContent = pct+'%';
+      document.getElementById('prog-text').textContent = `${done} de ${files.length} procesadas`;
+      const item = document.getElementById('pkg-proc-'+idx);
+      const p = paquetes[idx];
+      const hasErr = tieneErrores(p);
+      if (item) {
+        item.className = 'pkg-item '+(hasErr?'error':'ok');
+        item.querySelector('.pkg-name').textContent = p.cliente || '⚠ Sin cliente';
+        item.querySelector('.pkg-summary').textContent = (p.partido||'—')+' · '+(p.direccion?p.direccion.substring(0,25)+'...':'—');
+        const b = item.querySelector('.pkg-badge');
+        b.className = 'pkg-badge '+(hasErr?'error':'ok');
+        b.textContent = hasErr?'⚠ Revisar':'✓ Listo';
+      }
+    }));
+  }
+  setTimeout(mostrarRevision, 500);
+}
+
+function mostrarRevision() {
+  document.getElementById('step-processing').classList.add('hidden');
+  document.getElementById('step-review').classList.remove('hidden');
+  const ok = paquetes.filter(p => !tieneErrores(p)).length;
+  const err = paquetes.filter(p => tieneErrores(p)).length;
+  document.getElementById('stat-total').textContent = paquetes.length;
+  document.getElementById('stat-ok').textContent = ok;
+  document.getElementById('stat-err').textContent = err;
+  const list = document.getElementById('pkg-list-review');
+  list.innerHTML = '';
+  paquetes.forEach((p, i) => renderItem(p, i, 'pkg-list-review'));
+}
+
+// ════════════════════════════════════════════════════════════
+// GOOGLE SHEETS
+// ════════════════════════════════════════════════════════════
+async function getToken() {
+  const now = Math.floor(Date.now()/1000);
+  const enc = obj => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const unsigned = enc({alg:'RS256',typ:'JWT'})+'.'+enc({iss:SA.client_email,scope:'https://www.googleapis.com/auth/spreadsheets',aud:SA.token_uri,exp:now+3600,iat:now});
+  const keyStr = SA.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\n/g,'');
+  const keyBytes = Uint8Array.from(atob(keyStr), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', keyBytes.buffer, {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'}, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+  const jwt = unsigned+'.'+btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const t = await fetch('https://oauth2.googleapis.com/token', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${jwt}`});
+  const td = await t.json();
+  if (!td.access_token) throw new Error('Token error');
+  return td.access_token;
+}
+
+async function cargarTodo() {
+  const btn = document.getElementById('btnCargarTodo');
+  btn.disabled = true;
+  btn.textContent = 'Cargando...';
+  const sf = document.getElementById('status-final');
+  sf.className = 'status-bar s-loading';
+  sf.innerHTML = '<div class="spinner"></div> Enviando al Sheet...';
+  sf.classList.remove('hidden');
+  try {
+    const token = await getToken();
+    const now = new Date();
+    const fecha = now.toLocaleDateString('es-AR')+' '+now.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+    const rows = paquetes.map((_,i) => {
+      const d = leerForm(i);
+      return [fecha, d.cliente, d.partido, d.direccion, d.tipo_envio, d.obs, d.nro_envio, d.qr_base64 ? 'QR_OK_'+d.nro_envio : '', d.precio_final || 0];
+    });
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(SHEET_NAME)}!A:H:append?valueInputOption=USER_ENTERED`,
+      {method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({values:rows})});
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error?.message); }
+
+    todayCount += paquetes.length;
+    localStorage.setItem(todayKey, todayCount);
+    document.getElementById('counter').textContent = todayCount;
+
+    // ── PRIORIDAD 3: Guardar en historial local ──
+    guardarEnHistorial(rows, fecha);
+
+    sf.className = 'status-bar s-success';
+    sf.innerHTML = `✅ ¡${paquetes.length} paquetes cargados!`;
+    btn.textContent = '✓ Cargado';
+  } catch(err) {
+    sf.className = 'status-bar s-error';
+    sf.innerHTML = '❌ Error: '+(err.message||'Verificá la conexión');
+    btn.disabled = false;
+    btn.textContent = '📋 Reintentar';
+  }
+}
+
+function resetear() {
+  files = []; paquetes = [];
+  document.getElementById('fileInput').value = '';
+  document.getElementById('preview-grid').innerHTML = '';
+  document.getElementById('dup-alert-box').innerHTML = '';
+  document.getElementById('dup-alert-box').classList.add('hidden');
+  document.getElementById('pkg-list-processing').innerHTML = '';
+  document.getElementById('pkg-list-review').innerHTML = '';
+  document.getElementById('btnProcesar').disabled = true;
+  document.getElementById('prog-fill').style.width = '0%';
+  document.getElementById('step-upload').classList.remove('hidden');
+  document.getElementById('step-processing').classList.add('hidden');
+  document.getElementById('step-review').classList.add('hidden');
+  document.getElementById('status-final').classList.add('hidden');
+}
+
+// ════════════════════════════════════════════════════════════
+// PRIORIDAD 2: PANEL DE GESTIÓN DE CLIENTES
+// ════════════════════════════════════════════════════════════
+function renderClientesPanel() {
+  const lista = document.getElementById('clientes-lista');
+  lista.innerHTML = '';
+  CLIENTES.forEach((c, ci) => {
+    const div = document.createElement('div');
+    div.className = 'cliente-card';
+    div.innerHTML = `
+      <div class="cliente-card-header" onclick="toggleClienteBody(${ci})">
+        <div>
+          <div class="cliente-card-nombre">${c.nombre}</div>
+          <div class="cliente-card-sub">${c.aliases.length} alias · ${c.direcciones.length} direcc. · ${(c.nros_vendedor||[]).length} #vendedor</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();eliminarCliente(${ci})">🗑</button>
+          <span style="color:var(--gray);font-size:18px;" id="arrow-${ci}">▸</span>
+        </div>
+      </div>
+      <div class="cliente-card-body" id="cbody-${ci}">
+        <div class="form-label" style="margin-bottom:6px;">Aliases</div>
+        <div class="alias-list" id="aliases-${ci}"></div>
+        <div class="add-row">
+          <input class="form-input" id="new-alias-${ci}" placeholder="Nuevo alias...">
+          <button class="btn btn-primary btn-sm" onclick="agregarAlias(${ci})">+ Alias</button>
+        </div>
+        <div class="form-label" style="margin-top:12px;margin-bottom:6px;">Direcciones de remitente</div>
+        <div class="dir-list" id="dirs-${ci}"></div>
+        <div class="add-row">
+          <input class="form-input" id="new-dir-${ci}" placeholder="Nueva dirección...">
+          <button class="btn btn-primary btn-sm" onclick="agregarDir(${ci})">+ Dir.</button>
+        </div>
+        <div class="form-label" style="margin-top:12px;margin-bottom:6px;"># Números de vendedor MercadoLibre</div>
+        <div class="nv-list" id="nvs-${ci}"></div>
+        <div class="add-row">
+          <input class="form-input" id="new-nv-${ci}" placeholder="Ej: 92653704" type="text" inputmode="numeric">
+          <button class="btn btn-primary btn-sm" onclick="agregarNroVendedor(${ci})" style="background:rgba(255,180,0,0.2);color:var(--orange);border:1px solid rgba(255,180,0,0.3);">+ #</button>
+        </div>
+        <div class="form-label" style="margin-top:12px;margin-bottom:4px;">Renombrar cliente</div>
+        <div class="add-row">
+          <input class="form-input" id="rename-${ci}" value="${c.nombre}" placeholder="Nombre...">
+          <button class="btn btn-secondary btn-sm" onclick="renombrarCliente(${ci})">Guardar</button>
+        </div>
+      </div>`;
+    lista.appendChild(div);
+    // Render chips
+    renderAliasChips(ci);
+    renderDirChips(ci);
+    renderNvChips(ci);
+  });
+}
+
+function toggleClienteBody(ci) {
+  const body = document.getElementById('cbody-'+ci);
+  const arrow = document.getElementById('arrow-'+ci);
+  const isOpen = body.classList.toggle('open');
+  arrow.textContent = isOpen ? '▾' : '▸';
+}
+
+function renderAliasChips(ci) {
+  const cont = document.getElementById('aliases-'+ci);
+  if (!cont) return;
+  cont.innerHTML = '';
+  CLIENTES[ci].aliases.forEach((a, ai) => {
+    const chip = document.createElement('div');
+    chip.className = 'alias-chip';
+    chip.innerHTML = `${a} <button onclick="quitarAlias(${ci},${ai})">×</button>`;
+    cont.appendChild(chip);
+  });
+}
+
+function renderDirChips(ci) {
+  const cont = document.getElementById('dirs-'+ci);
+  if (!cont) return;
+  cont.innerHTML = '';
+  CLIENTES[ci].direcciones.forEach((d, di) => {
+    const chip = document.createElement('div');
+    chip.className = 'dir-chip';
+    chip.innerHTML = `${d} <button onclick="quitarDir(${ci},${di})">×</button>`;
+    cont.appendChild(chip);
+  });
+}
+
+function agregarAlias(ci) {
+  const input = document.getElementById('new-alias-'+ci);
+  const val = input.value.trim().toUpperCase();
+  if (!val) return;
+  CLIENTES[ci].aliases.push(val);
+  guardarClientes(CLIENTES);
+  input.value = '';
+  renderAliasChips(ci);
+}
+
+function quitarAlias(ci, ai) {
+  CLIENTES[ci].aliases.splice(ai, 1);
+  guardarClientes(CLIENTES);
+  renderAliasChips(ci);
+}
+
+function agregarDir(ci) {
+  const input = document.getElementById('new-dir-'+ci);
+  const val = input.value.trim();
+  if (!val) return;
+  CLIENTES[ci].direcciones.push(val);
+  guardarClientes(CLIENTES);
+  input.value = '';
+  renderDirChips(ci);
+}
+
+function quitarDir(ci, di) {
+  CLIENTES[ci].direcciones.splice(di, 1);
+  guardarClientes(CLIENTES);
+  renderDirChips(ci);
+}
+
+function renderNvChips(ci) {
+  const cont = document.getElementById('nvs-'+ci);
+  if (!cont) return;
+  cont.innerHTML = '';
+  (CLIENTES[ci].nros_vendedor || []).forEach((nv, ni) => {
+    const chip = document.createElement('div');
+    chip.className = 'nv-chip';
+    chip.innerHTML = `#${nv} <button onclick="quitarNroVendedor(${ci},${ni})">×</button>`;
+    cont.appendChild(chip);
+  });
+}
+
+function agregarNroVendedor(ci) {
+  const input = document.getElementById('new-nv-'+ci);
+  const val = input.value.replace(/\D/g,'').trim();
+  if (!val) return;
+  if (!CLIENTES[ci].nros_vendedor) CLIENTES[ci].nros_vendedor = [];
+  if (CLIENTES[ci].nros_vendedor.includes(val)) { input.value=''; return; }
+  CLIENTES[ci].nros_vendedor.push(val);
+  guardarClientes(CLIENTES);
+  input.value = '';
+  renderNvChips(ci);
+  renderClientesPanel(); // refresh subtitle count
+}
+
+function quitarNroVendedor(ci, ni) {
+  CLIENTES[ci].nros_vendedor.splice(ni, 1);
+  guardarClientes(CLIENTES);
+  renderNvChips(ci);
+}
+
+function renombrarCliente(ci) {
+  const val = document.getElementById('rename-'+ci).value.trim().toUpperCase();
+  if (!val) return;
+  CLIENTES[ci].nombre = val;
+  guardarClientes(CLIENTES);
+  renderClientesPanel();
+}
+
+function eliminarCliente(ci) {
+  if (!confirm(`¿Eliminar el cliente "${CLIENTES[ci].nombre}"? No se puede deshacer.`)) return;
+  CLIENTES.splice(ci, 1);
+  guardarClientes(CLIENTES);
+  renderClientesPanel();
+}
+
+function abrirModalNuevoCliente() {
+  document.getElementById('nc-nombre').value = '';
+  document.getElementById('nc-aliases').value = '';
+  document.getElementById('nc-dirs').value = '';
+  document.getElementById('nc-nvs').value = '';
+  document.getElementById('modal-nuevo-cliente').classList.remove('hidden');
+}
+
+function cerrarModalNuevoCliente() {
+  document.getElementById('modal-nuevo-cliente').classList.add('hidden');
+}
+
+function guardarNuevoCliente() {
+  const nombre = document.getElementById('nc-nombre').value.trim().toUpperCase();
+  if (!nombre) { alert('El nombre no puede estar vacío.'); return; }
+  const aliases = document.getElementById('nc-aliases').value.split('\n').map(s=>s.trim().toUpperCase()).filter(Boolean);
+  const dirs = document.getElementById('nc-dirs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const nvs = document.getElementById('nc-nvs') ? document.getElementById('nc-nvs').value.split('\n').map(s=>s.replace(/\D/g,'').trim()).filter(Boolean) : [];
+  CLIENTES.push({ nombre, aliases, direcciones: dirs, nros_vendedor: nvs });
+  guardarClientes(CLIENTES);
+  cerrarModalNuevoCliente();
+  renderClientesPanel();
+}
+
+// ════════════════════════════════════════════════════════════
+// PRIORIDAD 3: HISTORIAL DE SESIÓN
+// ════════════════════════════════════════════════════════════
+function guardarEnHistorial(rows, fecha) {
+  const key = 'pm_historial';
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+  hist.unshift({ fecha, cantidad: rows.length, paquetes: rows });
+  // Máximo 50 tandas en historial
+  if (hist.length > 50) hist = hist.slice(0, 50);
+  localStorage.setItem(key, JSON.stringify(hist));
+}
+
+function renderHistorial() {
+  const lista = document.getElementById('historial-lista');
+  lista.innerHTML = '';
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem('pm_historial') || '[]'); } catch(e) {}
+
+  if (!hist.length) {
+    lista.innerHTML = '<div class="hist-empty">📭 Sin historial todavía.<br><span style="font-size:12px">Cargá tu primera tanda para verla acá.</span></div>';
+    return;
+  }
+
+  hist.forEach((tanda, ti) => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.innerHTML = `
+      <div class="hist-meta">📦 ${tanda.cantidad} paquete${tanda.cantidad!==1?'s':''} — ${tanda.fecha}</div>
+      <table class="hist-table">
+        <thead><tr><th>Cliente</th><th>Partido</th><th>Tipo</th><th>Nro. Envío</th></tr></thead>
+        <tbody>
+          ${tanda.paquetes.map(r => `<tr>
+            <td>${r[1]||'—'}</td>
+            <td>${r[2]||'—'}</td>
+            <td>${r[4]||'—'}</td>
+            <td style="font-size:11px;">${r[6]||'—'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    lista.appendChild(div);
+  });
+}
+
+function borrarHistorial() {
+  if (!confirm('¿Borrar todo el historial de este dispositivo?')) return;
+  localStorage.removeItem('pm_historial');
+  renderHistorial();
+}
+
+// ════════════════════════════════════════════════════════════
+// PRIORIDAD 4: REPORTE DIARIO
+// ════════════════════════════════════════════════════════════
+function generarReporte() {
+  const fechaInput = document.getElementById('rep-fecha').value;
+  if (!fechaInput) return;
+  const [y, m, d] = fechaInput.split('-');
+  const diaStr = new Date(+y, +m-1, +d).toLocaleDateString('es-AR');
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem('pm_historial') || '[]'); } catch(e) {}
+  const tandasDelDia = hist.filter(t => t.fecha.startsWith(diaStr));
+  const cont = document.getElementById('reporte-contenido');
+  if (!tandasDelDia.length) {
+    cont.innerHTML = `<div style="text-align:center;padding:2rem;color:var(--gray);font-size:14px;">📭 Sin carga para el ${diaStr}</div>`;
+    return;
+  }
+
+  // Agrupar por cliente con monto
+  const totales = {};
+  let totalGlobal = 0;
+  let montoTotal = 0;
+  tandasDelDia.forEach(t => {
+    t.paquetes.forEach(r => {
+      const cliente = r[1] || 'Sin cliente';
+      const partido = r[2] || '';
+      const tipo    = r[4] || 'Flex';
+      // precio guardado en col 9 (índice 8), o recalcular
+      const precio  = r[8] ? Number(r[8]) : calcularPrecio(cliente, partido, tipo).final;
+      if (!totales[cliente]) totales[cliente] = { flex:0, particular:0, monto:0 };
+      if (tipo === 'Particular') totales[cliente].particular++;
+      else totales[cliente].flex++;
+      totales[cliente].monto += precio;
+      totalGlobal++;
+      montoTotal += precio;
+    });
+  });
+
+  const clientes = Object.keys(totales).sort();
+  const totalTandas = tandasDelDia.length;
+
+  cont.innerHTML = `
+    <div class="reporte-resumen" style="margin-top:1rem;grid-template-columns:1fr 1fr 1fr;">
+      <div class="rep-box">
+        <div class="rep-num">${totalGlobal}</div>
+        <div class="rep-lbl">Paquetes</div>
+      </div>
+      <div class="rep-box">
+        <div class="rep-num">${totalTandas}</div>
+        <div class="rep-lbl">Tandas</div>
+      </div>
+      <div class="rep-box">
+        <div class="rep-num" style="font-size:18px;">${formatPesos(montoTotal)}</div>
+        <div class="rep-lbl">Facturado</div>
+      </div>
+    </div>
+    <table class="rep-table">
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th style="text-align:center;">Paq.</th>
+          <th style="text-align:right;">Monto</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${clientes.map(c => `
+          <tr>
+            <td class="rep-total">${c}</td>
+            <td style="text-align:center;">${totales[c].flex + totales[c].particular}</td>
+            <td style="text-align:right;color:var(--green);font-weight:700;">${formatPesos(totales[c].monto)}</td>
+          </tr>`).join('')}
+        <tr style="border-top:1px solid rgba(0,229,160,0.3);">
+          <td style="color:var(--green);font-weight:800;">TOTAL</td>
+          <td style="text-align:center;font-weight:800;">${totalGlobal}</td>
+          <td style="text-align:right;font-weight:800;color:var(--green);">${formatPesos(montoTotal)}</td>
+        </tr>
+      </tbody>
+    </table>
+    <button class="btn btn-secondary mt12" onclick="copiarReporte('${diaStr}')">📋 Copiar reporte como texto</button>`;
+}
+
+function copiarReporte(diaStr) {
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem('pm_historial') || '[]'); } catch(e) {}
+  const tandasDelDia = hist.filter(t => t.fecha.startsWith(diaStr));
+  const totales = {};
+  let total = 0;
+  let montoTotal = 0;
+  tandasDelDia.forEach(t => {
+    t.paquetes.forEach(r => {
+      const c = r[1] || 'Sin cliente';
+      const precio = r[8] ? Number(r[8]) : calcularPrecio(c, r[2]||'', r[4]||'Flex').final;
+      if (!totales[c]) totales[c] = { flex:0, particular:0, monto:0 };
+      if (r[4] === 'Particular') totales[c].particular++; else totales[c].flex++;
+      totales[c].monto += precio;
+      total++;
+      montoTotal += precio;
+    });
+  });
+  let txt = `📦 REPORTE POSTAL+ — ${diaStr}\n`;
+  txt += `${'─'.repeat(36)}\n`;
+  Object.keys(totales).sort().forEach(c => {
+    const t = totales[c];
+    txt += `${c}: ${t.flex+t.particular} paq. → ${formatPesos(t.monto)}\n`;
+  });
+  txt += `${'─'.repeat(36)}\n`;
+  txt += `TOTAL: ${total} paquetes → ${formatPesos(montoTotal)}\n`;
+  txt += `#SomosLaÚltimaMilla`;
+  navigator.clipboard.writeText(txt).then(() => alert('✅ Reporte copiado al portapapeles')).catch(() => alert('No se pudo copiar automáticamente.'));
+}
+</script>
+</body>
+</html>
